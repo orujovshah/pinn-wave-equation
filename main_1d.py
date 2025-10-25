@@ -25,7 +25,12 @@ from src.models.fcn import FCN
 from src.physics.wave_1d import WaveEquation1D, InitialConditions1D, BoundaryConditions1D
 from src.training.sampler import Sampler1D
 from src.training.trainer import PINNTrainer
-
+from src.utils.validation import (
+        AnalyticalSolution1D,
+        compute_errors,
+        plot_comparison,
+        plot_error_heatmap
+    )
 
 def set_seed(seed):
     """
@@ -335,7 +340,54 @@ def main():
     print(f"  - Solution: solution.png")
     print(f"  - Initial condition: initial_condition.png")
     print("=" * 70 + "\n")
+    print("\n" + "=" * 70)
+    print("VALIDATING SOLUTION")
+    print("=" * 70)
 
+    # Create analytical solution
+    analytical = AnalyticalSolution1D(wave_velocity=config.WAVE_VELOCITY)
+
+    # Compute errors
+    errors = compute_errors(
+        model,
+        analytical.plucked_string,
+        config.X_MIN, config.X_MAX,
+        config.T_MIN, config.T_MAX
+    )
+
+    print("\nError Metrics:")
+    print(f"  L2 Error:              {errors['L2_error']:.8f}")
+    print(f"  L∞ Error:              {errors['L_inf_error']:.8f}")
+    print(f"  Mean Absolute Error:   {errors['mean_absolute_error']:.8f}")
+    print(f"  Mean Relative Error:   {errors['mean_relative_error']:.4%}")
+    print(f"  Max Relative Error:    {errors['max_relative_error']:.4%}")
+
+    # Expected: L2 error < 0.01 for good solution
+    if errors['L2_error'] < 0.01:
+        print("\n✅ Solution is ACCURATE!")
+    else:
+        print("\n⚠️  Solution may need more training or tuning")
+
+    # Plot comparison
+    plot_comparison(
+        model,
+        analytical.plucked_string,
+        os.path.join(config.EXPERIMENT_DIR, 'validation_comparison.png'),
+        config.X_MIN, config.X_MAX,
+        config.T_MIN, config.T_MAX,
+        config.VIZ_TIME_SNAPSHOTS
+    )
+
+    # Plot error heatmap
+    plot_error_heatmap(
+        model,
+        analytical.plucked_string,
+        os.path.join(config.EXPERIMENT_DIR, 'error_heatmap.png'),
+        config.X_MIN, config.X_MAX,
+        config.T_MIN, config.T_MAX
+    )
+
+    print("=" * 70)
 
 if __name__ == "__main__":
     main()
