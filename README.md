@@ -87,7 +87,7 @@ wave_pinn/
 ```bash
 # Clone the repository
 git clone https://gitlab.com/orujovshahmurad/pinn-wave-equation.git
-cd pinn-wave-equation/wave_pinn
+cd pinn-wave-equation
 
 # Install dependencies
 pip install -r requirements.txt
