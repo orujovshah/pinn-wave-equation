@@ -58,7 +58,7 @@ class Config1D:
     # ============================================================================
 
     # Number of training epochs
-    N_EPOCHS = 20000
+    N_EPOCHS = 50000
 
     # Learning rate
     LEARNING_RATE = 1e-3
@@ -72,7 +72,7 @@ class Config1D:
 
     # Number of collocation points for PDE loss
     # These are randomly sampled inside the domain each epoch
-    N_PDE_POINTS = 10000
+    N_PDE_POINTS = 20000
 
     # Number of points for initial conditions (at t=0)
     # These are uniformly distributed along x-axis
@@ -87,7 +87,7 @@ class Config1D:
     # ============================================================================
 
     # Weight for PDE loss
-    LAMBDA_PDE = 1.0
+    LAMBDA_PDE = 10.0
 
     # Weight for initial condition loss
     # Usually higher to ensure IC is satisfied
