@@ -29,7 +29,9 @@ from src.utils.validation import (
         AnalyticalSolution1D,
         compute_errors,
         plot_comparison,
-        plot_error_heatmap
+        plot_error_heatmap,
+        check_energy_conservation,
+        plot_energy_evolution
     )
 
 def set_seed(seed):
@@ -385,6 +387,24 @@ def main():
         os.path.join(config.EXPERIMENT_DIR, 'error_heatmap.png'),
         config.X_MIN, config.X_MAX,
         config.T_MIN, config.T_MAX
+    )
+
+    # Energy conservation check
+    energies = check_energy_conservation(
+        model,
+        dimension=1,
+        x_min=config.X_MIN,
+        x_max=config.X_MAX,
+        t_min=config.T_MIN,
+        t_max=config.T_MAX,
+        wave_velocity=config.WAVE_VELOCITY,
+        n_time_points=10
+    )
+
+    # Plot energy evolution
+    plot_energy_evolution(
+        energies,
+        os.path.join(config.EXPERIMENT_DIR, 'energy_evolution.png')
     )
 
     print("=" * 70)
