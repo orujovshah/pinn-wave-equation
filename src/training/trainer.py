@@ -61,26 +61,40 @@ class PINNTrainer:
         # Create experiment directory
         os.makedirs(config.EXPERIMENT_DIR, exist_ok=True)
 
-    def compute_losses(self, x_pde, t_pde, x_ic, t_bc):
+    def compute_losses(self, pde_points, ic_points, bc_points):
         """
         Compute all loss components
 
         Args:
-            x_pde, t_pde: PDE collocation points
-            x_ic: Initial condition points
-            t_bc: Boundary condition time points
+            pde_points: Tuple of PDE collocation points
+                        1D: (x, t)
+                        2D: (x, y, t)
+            ic_points: Initial condition points
+                       1D: x (single tensor)
+                       2D: (x, y) (tuple)
+            bc_points: Boundary condition points
+                       1D: t (single tensor)
+                       2D: (x, y, t) (tuple)
 
         Returns:
             Dictionary with all loss components
         """
         # 1. PDE loss (physics)
-        loss_pde = self.pde.pde_loss(self.model, x_pde, t_pde)
+        loss_pde = self.pde.pde_loss(self.model, *pde_points)
 
         # 2. Initial condition loss
-        loss_ic = self.ic.ic_loss(self.model, x_ic, self.pde)
+        # Handle both single tensor (1D) and tuple (2D)
+        if isinstance(ic_points, tuple):
+            loss_ic = self.ic.ic_loss(self.model, *ic_points, self.pde)
+        else:
+            loss_ic = self.ic.ic_loss(self.model, ic_points, self.pde)
 
         # 3. Boundary condition loss
-        loss_bc = self.bc.bc_loss(self.model, t_bc, self.pde)
+        # Handle both single tensor (1D) and tuple (2D)
+        if isinstance(bc_points, tuple):
+            loss_bc = self.bc.bc_loss(self.model, *bc_points, self.pde)
+        else:
+            loss_bc = self.bc.bc_loss(self.model, bc_points, self.pde)
 
         # 4. Total weighted loss
         total_loss = (
@@ -110,12 +124,15 @@ class PINNTrainer:
             Dictionary of loss values (detached for logging)
         """
         # Sample training points (resample each epoch for better generalization)
-        x_pde, t_pde = self.sampler.sample_pde_points(self.config.N_PDE_POINTS)
-        x_ic = self.sampler.sample_initial_points(self.config.N_IC_POINTS)
-        t_bc = self.sampler.sample_boundary_points(self.config.N_BC_POINTS)
+        # Returns tuples that work for both 1D and 2D:
+        # 1D: pde_points=(x, t), ic_points=(x,), bc_points=(t,)
+        # 2D: pde_points=(x, y, t), ic_points=(x, y), bc_points=(x, y, t)
+        pde_points = self.sampler.sample_pde_points(self.config.N_PDE_POINTS)
+        ic_points = self.sampler.sample_initial_points(self.config.N_IC_POINTS)
+        bc_points = self.sampler.sample_boundary_points(self.config.N_BC_POINTS)
 
         # Compute losses
-        losses = self.compute_losses(x_pde, t_pde, x_ic, t_bc)
+        losses = self.compute_losses(pde_points, ic_points, bc_points)
 
         # Backpropagation
         self.optimizer.zero_grad()
